@@ -2423,11 +2423,11 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       if (id('relay-banner-text')) {
         id('relay-banner-text').textContent = isRelayPart
           ? (language === 'zh'
-            ? (giftActive ? `💌 ${pName} 已飞好青翼并藏了一份惊喜！点击开始，用橙翼与 TA 跨屏合体解锁！` : `✈️ ${pName} 的青翼轨迹已就位！点击开始，由你操控橙翼同屏合体飞！`)
-            : (giftActive ? `💌 ${pName} flew Jade & hid a surprise! Fly Coral together to unlock it!` : `✈️ ${pName}'s Jade wing is ready! Tap Take Flight to fly Coral together!`))
+            ? (giftActive ? `💌 ${pName} 已飞好青翼并藏了惊喜！点开始用橙翼合体解锁` : `✈️ ${pName} 的青翼已就位！点开始由你控橙翼同屏合体`)
+            : (giftActive ? `💌 ${pName} flew Jade & hid a surprise! Fly Coral to unlock!` : `✈️ ${pName}'s Jade wing is ready! Tap Take Flight to fly Coral!`))
           : (language === 'zh'
-            ? (giftActive ? '💌 惊喜已装入！飞完青翼即可复制【双人合体 + 惊喜信封】链接发给 TA！' : '✈️ 两台手机异地合体：你先单手飞青翼，发链接给 TA，TA 打开就能控橙翼与你合体！')
-            : (giftActive ? '💌 Surprise armed! Fly Jade to generate your combined Co-op + Surprise link!' : '✈️ 2-Device Co-op: Fly Jade first, send the link, and your partner flies Coral alongside you!'));
+            ? (giftActive ? '💌 惊喜已装入！飞完青翼即可复制【合体 + 惊喜】链接发给 TA' : '✈️ 两台手机异地合体：你先单手飞青翼，发链接让 TA 控橙翼合体！')
+            : (giftActive ? '💌 Surprise armed! Fly Jade to copy your Co-op + Surprise link!' : '✈️ 2-Device Co-op: Fly Jade first, send the link for Coral co-op!'));
       }
       if (id('btn-relay-exit')) id('btn-relay-exit').hidden = !isRelayPart;
     }
@@ -4056,6 +4056,12 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       if (n >= 0 && n < TRACKS.length) route = n;
     }
   }
+  if (rawHash.includes('demo-relay=1')) { mode = 'relay'; relayRole = 'record'; }
+  if (rawHash.includes('demo-relay-partner=1')) {
+    giftData = { ...GIFT_PRESETS.lover, lines: [...GIFT_PRESETS.lover.lines] };
+    giftActive = true; route = 10; mode = 'relay'; relayRole = 'partner';
+    relayPartnerName = '小乖乖'; partnerGhostToggles = [20, 80, 140, 210];
+  }
   trackDuration = Number((12 * barSec()).toFixed(3));
   prefetchElevenRaw();
   updateLanguage();
@@ -4064,13 +4070,6 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   resize();
   if (rawHash.includes('open-jukebox=1')) { renderJukebox(); openSheet('jukebox-modal'); }
   if (rawHash.includes('open-editor=1')) openGiftEditor('write');
-  if (rawHash.includes('demo-relay=1')) { mode = 'relay'; relayRole = 'record'; updateMode(); }
-  if (rawHash.includes('demo-relay-partner=1')) {
-    giftData = { ...GIFT_PRESETS.lover, lines: [...GIFT_PRESETS.lover.lines] };
-    giftActive = true; route = 10; mode = 'relay'; relayRole = 'partner';
-    relayPartnerName = '小乖乖'; partnerGhostToggles = [20, 80, 140, 210];
-    updateMode();
-  }
   if (rawHash.includes('demo-envelope=1')) {
     giftData = { ...GIFT_PRESETS.parents, lines: [...GIFT_PRESETS.parents.lines] };
     giftActive = true; route = 0; score = 3590; pairs = 11; knots = 5; perfects = 22; totalChecks = 22; phase = 'ended';
