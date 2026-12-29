@@ -219,6 +219,29 @@ button:disabled { opacity: .42; pointer-events: none; }
   background: #ffffff; color: #14223b;
   box-shadow: 0 4px 14px rgba(0,0,0,0.18);
 }
+.relay-banner {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+  padding: 6px 13px; border-radius: 12px;
+  background: rgba(62, 240, 192, 0.16); border: 1px solid rgba(62, 240, 192, 0.48);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-size: 12px; font-weight: 700; color: #d6fff4;
+}
+.relay-banner.partner {
+  background: rgba(255, 217, 125, 0.2); border-color: rgba(255, 217, 125, 0.62);
+  color: #fff3cf;
+}
+.relay-exit {
+  flex: none; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,0.16); color: #fff;
+}
+.relay-handoff {
+  margin: 0 0 12px; padding: 12px 12px 10px; border-radius: 15px;
+  background: linear-gradient(145deg, rgba(62,240,192,0.16), rgba(255,217,125,0.12));
+  border: 1px solid rgba(255,224,138,0.45);
+}
+.relay-handoff > p:first-child {
+  margin: 0 0 10px; font-size: 13px; font-weight: 800; color: #fff3cf;
+}
 
 /* 精选曲目条 + 30首点歌台入口 */
 .rack-head {
@@ -677,6 +700,8 @@ button:disabled { opacity: .42; pointer-events: none; }
   }
   .title-inner h1 { font-size: clamp(30px, 8.8vw, 42px); }
   .title-sub { font-size: 12.5px; }
+  .mode-switch button { padding: 6px 12px; font-size: 12px; }
+  .relay-banner { font-size: 11.5px; padding: 6px 10px; }
   .song-rack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .song-card { padding: 8px 10px; border-radius: 12px; gap: 4px; }
   .song-swatch { height: 14px; border-radius: 5px; }
@@ -778,10 +803,15 @@ button:disabled { opacity: .42; pointer-events: none; }
       <h1 id="title">默契纸飞机</h1>
       <p class="title-sub" id="hook">跟着鼓点分道穿门，重拍合流系金结</p>
 
-      <!-- 模式切换胶囊 -->
+      <!-- 模式切换胶囊（同屏双人 / 异地双机接力 / 单人） -->
       <div class="mode-switch" role="group" aria-label="飞行模式">
         <button id="duo" type="button" aria-pressed="true" data-t="duo">双人同屏</button>
+        <button id="relay" type="button" aria-pressed="false" data-t="relay">异地接力</button>
         <button id="solo" type="button" aria-pressed="false" data-t="solo">单人模式</button>
+      </div>
+      <div class="relay-banner" id="relay-banner" hidden>
+        <span id="relay-banner-text">✈️ 飞完青翼即可生成异地合体链接，让 TA 用橙翼陪你双飞！</span>
+        <button type="button" id="btn-relay-exit" class="relay-exit" hidden>退出合体</button>
       </div>
 
       <!-- 精选 4 张曲目卡 + 30 首完整点歌台入口 -->
@@ -863,7 +893,16 @@ button:disabled { opacity: .42; pointer-events: none; }
       <div id="recap" class="res-recap" aria-hidden="true"></div>
       <p id="result-summary" class="res-summary"></p>
 
-      <div class="action-row">
+      <div id="relay-handoff" class="relay-handoff" hidden>
+        <p id="relay-handoff-title">✈️ 青翼轨迹已录好！把接力链接发给 TA 吧</p>
+        <div class="action-row">
+          <button id="btn-relay-share" type="button" class="play-cta sm" data-t="relayShareBtn">🔗 复制异地合体链接 / 密语</button>
+          <button id="btn-relay-try" type="button" class="glass-btn" data-t="relayTryBtn">👀 自己试飞橙翼</button>
+        </div>
+        <p id="relay-share-status" class="sheet-status" aria-live="polite"></p>
+      </div>
+
+      <div class="action-row" id="normal-res-actions">
         <button id="replay" type="button" class="play-cta sm">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.2 2.4 13.4 8l-9.2 5.6z"/></svg>
           <span data-t="replay">再刷 S+</span>
@@ -980,7 +1019,8 @@ button:disabled { opacity: .42; pointer-events: none; }
 
         <div class="sheet-btns">
           <button type="button" id="btn-seal-gift" class="play-cta sm" data-t="sealBtn">🔒 封存递给 TA 玩</button>
-          <button type="button" id="btn-share-gift" class="glass-btn" data-t="shareCodeBtn">🔗 复制异地密语</button>
+          <button type="button" id="btn-relay-gift" class="glass-btn accent" data-t="relayGiftBtn">✈️ 录青翼发异地合体</button>
+          <button type="button" id="btn-share-gift" class="glass-btn" data-t="shareCodeBtn">🔗 仅复制密语</button>
         </div>
         <div class="gift-foot-row">
           <p id="gift-status" class="sheet-status" aria-live="polite"></p>
@@ -1433,7 +1473,7 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   const messages = {
     zh: {
       brand: '默契纸飞机', rhythmPill: '戴耳机更震撼 · 30首贺岁与世界名曲电音曲库', secUnit: '秒', title: '默契纸飞机',
-      duo: '双人同屏', solo: '单人模式', board: '本局最高分',
+      duo: '双人同屏', relay: '异地接力', solo: '单人模式', board: '本局最高分',
       paused: '节奏暂停', resume: '接着飞', reset: '重开本曲', home: '返回选曲', start: '开始飞行',
       hook: '踩准鼓点，双翼齐飞', duoHook: '跟着鼓点分道穿门，重拍合流系金结',
       instructions: '长按空格 / W / ↑ 或屏幕爬升 · 松手滑落 · 穿心触发绝配和弦',
@@ -1476,11 +1516,16 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       receiveTip: '把对方发来的「纸翼信封密语」或专属链接粘贴到这里，即可开启 TA 为你定制的星空曲目：',
       loadGiftBtn: '✨ 装入专属惊喜曲',
       jukeboxBtn: '🎵 全部 30 首曲库 ›', jukeboxTitle: '🎵 30首贺岁与名曲电音曲库',
-      jukeboxFoot: '100% 公版名曲零版权风险 · 点歌曲即时切换天空并试听旋律'
+      jukeboxFoot: '100% 公版名曲零版权风险 · 点歌曲即时切换天空并试听旋律',
+      relayShareBtn: '🔗 复制异地合体链接 / 密语', relayTryBtn: '👀 自己试飞橙翼', relayGiftBtn: '✈️ 录青翼发异地合体',
+      relayRecordHook: '你先飞青翼，发给异地的 TA 用橙翼合体！',
+      relayPartnerHook: name => `${name} 的青翼已就位，按住控橙翼合体飞！`,
+      relayRecordCtrl: '按住空格 / 屏幕任意位置控【青翼】录制轨迹 · 橙翼留给 TA 接力',
+      relayPartnerCtrl: name => `按住空格 / 屏幕任意位置控【橙翼】· 与 ${name} 的青翼合体系金结！`
     },
     en: {
       brand: 'Slipstream', rhythmPill: 'Headphones On · 30 Festive & Classic Remixes', secUnit: 's', title: 'Slipstream Rhythm',
-      duo: '2-Hand / 2P', solo: '1-Key Solo', board: 'High Scores',
+      duo: '2-Hand / 2P', relay: 'Ghost Relay', solo: '1-Key Solo', board: 'High Scores',
       paused: 'Paused', resume: 'Resume', reset: 'Restart', home: 'Tracks', start: 'Take Flight',
       hook: 'Glide on the beat, build the groove', duoHook: 'Split on the beat · Reunite in gold',
       instructions: 'Hold Space, W, ↑ or click to climb · Release to glide on the beat',
@@ -1523,12 +1568,22 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       receiveTip: 'Paste a secret Gift Code or link from your partner to load their custom sky track:',
       loadGiftBtn: '✨ Load Surprise Track',
       jukeboxBtn: '🎵 All 30 Tracks ›', jukeboxTitle: '🎵 30 Classic & Festive Remixes',
-      jukeboxFoot: '100% Public-Domain Melodies · Tap any track to preview sky & groove'
+      jukeboxFoot: '100% Public-Domain Melodies · Tap any track to preview sky & groove',
+      relayShareBtn: '🔗 Copy 2-Device Relay Link', relayTryBtn: '👀 Test Coral Wing', relayGiftBtn: '✈️ Record Jade & Send',
+      relayRecordHook: 'Fly Jade first, then send the link for your partner to fly Coral!',
+      relayPartnerHook: name => `${name}'s Jade wing is ready — fly Coral to unite!`,
+      relayRecordCtrl: 'Hold Space or screen to fly JADE & record your flight for your partner',
+      relayPartnerCtrl: name => `Hold Space or screen to fly CORAL alongside ${name}'s recorded Jade wing!`
     }
   };
 
   let language = CFG.defaultLang === 'en' ? 'en' : 'zh';
-  let mode = 'duo';
+  let mode = 'duo'; // duo | relay | solo
+  let relayRole = 'record'; // record (flying Jade to send) | partner (flying Coral with partner's Jade ghost)
+  let recordedToggles = [];
+  let partnerGhostToggles = [];
+  let lastRecLift = false;
+  let relayPartnerName = '';
   let route = 0;
   let phase = 'ready'; // ready | countdown | flying | paused | ended
   let elapsed = 0;
@@ -1576,10 +1631,28 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   let giftPhotoImg = null;
   let skyWishesShown = 0;
 
-  function encodeGiftCode(data) {
-    const payload = JSON.stringify({
-      r: data.route, t: data.to, f: data.from, l: data.lines, m: data.letter
-    });
+  function encodeGiftCode(data, ghostToggles = null, withGift = true) {
+    const obj = { r: data.route };
+    if (withGift) {
+      obj.hg = 1;
+      obj.t = data.to;
+      obj.f = data.from;
+      obj.l = data.lines;
+      obj.m = data.letter;
+    } else if (data.from) {
+      obj.f = data.from;
+    }
+    if (Array.isArray(ghostToggles)) {
+      const deltas = [];
+      let prev = 0;
+      for (const tick of ghostToggles.slice(0, 220)) {
+        const tInt = Math.max(prev, Math.round(tick));
+        deltas.push((tInt - prev).toString(36));
+        prev = tInt;
+      }
+      obj.g = deltas.join('.');
+    }
+    const payload = JSON.stringify(obj);
     const bytes = typeof TextEncoder !== 'undefined'
       ? new TextEncoder().encode(payload)
       : [...unescape(encodeURIComponent(payload))].map(ch => ch.charCodeAt(0));
@@ -1606,14 +1679,44 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       const lines = Array.isArray(obj.l) ? obj.l.slice(0, 3).map(s => String(s || '').trim()) : [];
       while (lines.length < 3) lines.push('');
       const rNum = Number(obj.r);
+      let ghost = [];
+      const hasGhost = typeof obj.g === 'string' || Array.isArray(obj.g);
+      if (typeof obj.g === 'string' && obj.g.length) {
+        let acc = 0;
+        for (const part of obj.g.split('.')) {
+          const dn = parseInt(part, 36);
+          if (Number.isFinite(dn) && dn >= 0) { acc += dn; ghost.push(acc); }
+        }
+      } else if (Array.isArray(obj.g)) {
+        let acc = 0;
+        for (const d of obj.g) {
+          const dn = Number(d);
+          if (Number.isFinite(dn) && dn >= 0) { acc += dn; ghost.push(acc); }
+        }
+      }
+      const hasGift = obj.hg !== undefined ? Boolean(obj.hg) : Boolean(obj.t || obj.m || lines.some(Boolean));
       return {
         route: Number.isInteger(rNum) && rNum >= 0 && rNum < TRACKS.length ? rNum : 0,
+        hasGift,
+        hasGhost,
+        ghost,
         to: String(obj.t || '亲爱的你').slice(0, 16),
-        from: String(obj.f || '永远偏爱你的我').slice(0, 16),
+        from: String(obj.f || (hasGhost ? '你的搭子' : '永远偏爱你的我')).slice(0, 16),
         lines,
         letter: String(obj.m || '').slice(0, 140)
       };
     } catch { return null; }
+  }
+
+  function ghostLiftAt(tSec) {
+    if (!partnerGhostToggles.length) return false;
+    const cs = Math.round(tSec * 100);
+    let count = 0;
+    for (let i = 0; i < partnerGhostToggles.length; i++) {
+      if (partnerGhostToggles[i] <= cs) count += 1;
+      else break;
+    }
+    return (count % 2) === 1;
   }
 
   function triggerSkyWish(idx) {
@@ -1669,10 +1772,21 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   const onCourse = () => phase === 'flying' || phase === 'countdown';
   const modalOpen = () => !id('overlay').hidden;
   const playerX = () => worldWidth * (worldWidth < 540 ? 0.25 : 0.27);
-  const lift = pilot => (mode === 'solo'
-    ? heldKeys.has('Space') || heldKeys.has('ArrowUp') || heldKeys.has('KeyW') || heldKeys.has('KeyA') || heldKeys.has('KeyL')
-    : (pilot ? (heldKeys.has('KeyL') || heldKeys.has('ArrowUp')) : (heldKeys.has('KeyA') || heldKeys.has('KeyW'))))
-    || [...heldPointers.values()].includes(mode === 'solo' ? 0 : pilot);
+  const isDuoCourse = () => mode === 'duo' || mode === 'relay';
+  const singleControlHeld = () => heldKeys.has('Space') || heldKeys.has('ArrowUp') || heldKeys.has('KeyW') || heldKeys.has('KeyA') || heldKeys.has('KeyL') || heldPointers.size > 0;
+  const lift = pilot => {
+    if (mode === 'solo') return singleControlHeld();
+    if (mode === 'relay') {
+      if (relayRole === 'record') {
+        if (pilot === 0) return singleControlHeld();
+        const g = course[nextGate];
+        return g ? planes[1].y > targetY(g, 1, elapsed) : false;
+      }
+      return pilot === 0 ? ghostLiftAt(elapsed) : singleControlHeld();
+    }
+    return (pilot ? (heldKeys.has('KeyL') || heldKeys.has('ArrowUp')) : (heldKeys.has('KeyA') || heldKeys.has('KeyW')))
+      || [...heldPointers.values()].includes(pilot);
+  };
 
   function musicLayer() {
     if (combo >= 7) return 3;
@@ -1983,7 +2097,7 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
         wave: 6 + i * 0.7, angle: i * 1.6,
         hits: [null, null], grades: ['', ''], done: false, verdict: '', bonus: 0
       };
-      if (mode === 'duo' && i > 0) {
+      if (isDuoCourse() && i > 0) {
         const leg = Math.floor((i - 1) / 2);
         if (i % 2 === 1) {
           g.top = tr.top[leg];
@@ -2016,7 +2130,7 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   }
   function calcGrade() {
     const acc = calcAccuracy();
-    if (mode === 'duo') {
+    if (isDuoCourse()) {
       if (knots === 5 && acc >= 92 && misses === 0) return 'S+';
       if (knots >= 4 && acc >= 82) return 'S';
       if (acc >= 68) return 'A';
@@ -2124,8 +2238,8 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
     score += earned;
     feedback = { time: at, kind: popKind, earned, isPerfect: popKind.includes('Perfect') || popKind === 'perfectPop' };
-    // 惊喜模式：在第 3 / 7 / 11 道光门（含金门）无论是否漏拍都稳定绽放 TA 的 3 句星空情话！
-    if (giftActive) {
+    // 惊喜模式：仅在非录制阶段（或正式伴飞/同屏阶段）于第 3 / 7 / 11 道光门绽放 3 句星空情话！
+    if (giftActive && !(mode === 'relay' && relayRole === 'record')) {
       if (gate.index === 2) triggerSkyWish(0);
       else if (gate.index === 6) triggerSkyWish(1);
       else if (gate.index === 10) triggerSkyWish(2);
@@ -2164,6 +2278,15 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
     beatPulse = Math.max(0, beatPulse - dt * 4.2);
     downbeatFlash = Math.max(0, downbeatFlash - dt * 3.8);
     screenShake = Math.max(0, screenShake - dt * 22);
+
+    // 异地接力录制模式：精准记录青翼的每一次按住/松开时间戳（厘秒级，体积<120B）
+    if (mode === 'relay' && relayRole === 'record') {
+      const curL0 = lift(0);
+      if (curL0 !== lastRecLift && recordedToggles.length < 220) {
+        recordedToggles.push(Math.round(elapsed * 100));
+        lastRecLift = curL0;
+      }
+    }
 
     // 弹簧物理
     for (const [i, p] of planes.entries()) {
@@ -2218,12 +2341,15 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
     const gr = calcGrade();
     playHitFx(gr === 'S+' || gr === 'S' ? 'finishHigh' : 'finishNorm');
     if (gr === 'S+' || gr === 'S') playElevenClip('splus', true, 0.96);
-    scores[mode] = [...scores[mode], score].sort((a, b) => b - a).slice(0, 5);
-    saveScores();
+    const scoreBucket = isDuoCourse() ? 'duo' : 'solo';
+    if (!(mode === 'relay' && relayRole === 'record')) {
+      scores[scoreBucket] = [...scores[scoreBucket], score].sort((a, b) => b - a).slice(0, 5);
+      saveScores();
+    }
     updatePhase();
     hud();
     showResult();
-    if (giftActive) showGiftEnvelope();
+    if (giftActive && !(mode === 'relay' && relayRole === 'record')) showGiftEnvelope();
   }
 
   function releaseInput() {
@@ -2242,6 +2368,8 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
     feedback = null; skyWish = null; skyWishesShown = 0; particles = []; shockwaves = [];
     trails[0] = []; trails[1] = [];
     scheduledStep = -1; visualBeat = -1; beatPulse = 0; downbeatFlash = 0; screenShake = 0;
+    if (mode === 'relay' && relayRole === 'record') { recordedToggles = []; lastRecLift = false; }
+    if (id('gift-reveal')) id('gift-reveal').hidden = true;
     planes[0].y = 266; planes[0].v = 0;
     planes[1].y = 294; planes[1].v = 0;
     releaseInput();
@@ -2282,18 +2410,42 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   // === 5. UI 更新与唱片海报风 1080×1350 战绩卡 ===
   function updateMode() {
     const t = text();
+    const isRelayRec = mode === 'relay' && relayRole === 'record';
+    const isRelayPart = mode === 'relay' && relayRole === 'partner';
+    const pName = relayPartnerName || giftData.from || (language === 'zh' ? '你的搭子' : 'Partner');
     id('game').dataset.theme = String(route);
     id('duo').setAttribute('aria-pressed', mode === 'duo');
+    if (id('relay')) id('relay').setAttribute('aria-pressed', mode === 'relay');
     id('solo').setAttribute('aria-pressed', mode === 'solo');
-    id('key-a').textContent = mode === 'solo' ? t.space : (language === 'zh' ? '青' : 'A / W');
-    id('key-b').textContent = language === 'zh' ? '橙' : 'L / ↑';
-    id('pilot-a').textContent = mode === 'solo' ? t.both : t.green;
-    id('pad-b').hidden = mode === 'solo';
-    id('best').textContent = t.best(scores[mode][0] || 0);
-    id('hook').textContent = mode === 'duo' ? t.duoHook : t.hook;
-    id('instructions').textContent = compact.matches
-      ? (mode === 'duo' ? t.touchDuo : t.touchSolo)
-      : (mode === 'duo' ? t.duoInstructions : t.instructions);
+    if (id('relay-banner')) {
+      id('relay-banner').hidden = mode !== 'relay';
+      id('relay-banner').classList.toggle('partner', isRelayPart);
+      if (id('relay-banner-text')) {
+        id('relay-banner-text').textContent = isRelayPart
+          ? (language === 'zh'
+            ? (giftActive ? `💌 ${pName} 已飞好青翼并藏了一份惊喜！点击开始，用橙翼与 TA 跨屏合体解锁！` : `✈️ ${pName} 的青翼轨迹已就位！点击开始，由你操控橙翼同屏合体飞！`)
+            : (giftActive ? `💌 ${pName} flew Jade & hid a surprise! Fly Coral together to unlock it!` : `✈️ ${pName}'s Jade wing is ready! Tap Take Flight to fly Coral together!`))
+          : (language === 'zh'
+            ? (giftActive ? '💌 惊喜已装入！飞完青翼即可复制【双人合体 + 惊喜信封】链接发给 TA！' : '✈️ 两台手机异地合体：你先单手飞青翼，发链接给 TA，TA 打开就能控橙翼与你合体！')
+            : (giftActive ? '💌 Surprise armed! Fly Jade to generate your combined Co-op + Surprise link!' : '✈️ 2-Device Co-op: Fly Jade first, send the link, and your partner flies Coral alongside you!'));
+      }
+      if (id('btn-relay-exit')) id('btn-relay-exit').hidden = !isRelayPart;
+    }
+    id('key-a').textContent = (mode === 'solo' || isRelayRec) ? t.space : (language === 'zh' ? '青' : 'A / W');
+    id('key-b').textContent = isRelayPart ? t.space : (language === 'zh' ? '橙' : 'L / ↑');
+    id('pilot-a').textContent = mode === 'solo' ? t.both : (isRelayRec ? (language === 'zh' ? '青翼 · 录制中' : 'Jade · Record') : t.green);
+    id('pad-a').hidden = isRelayPart;
+    id('pad-b').hidden = mode === 'solo' || isRelayRec;
+    const scoreBucket = isDuoCourse() ? 'duo' : 'solo';
+    id('best').textContent = t.best(scores[scoreBucket][0] || 0);
+    id('hook').textContent = mode === 'relay'
+      ? (isRelayPart ? t.relayPartnerHook(pName) : t.relayRecordHook)
+      : (mode === 'duo' ? t.duoHook : t.hook);
+    id('instructions').textContent = mode === 'relay'
+      ? (isRelayPart ? t.relayPartnerCtrl(pName) : t.relayRecordCtrl)
+      : (compact.matches
+        ? (mode === 'duo' ? t.touchDuo : t.touchSolo)
+        : (mode === 'duo' ? t.duoInstructions : t.instructions));
     renderTrackButtons();
     showRoute();
   }
@@ -2319,6 +2471,9 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       b.innerHTML = `<span class="song-swatch" style="background:${tr.swatch}"></span><span class="song-name">${language === 'zh' ? tr.zhShort : tr.enShort}</span><span class="song-bpm">${tr.bpm} BPM</span>`;
       b.onclick = () => {
         if (onCourse()) return;
+        if (idx !== route && mode === 'relay' && relayRole === 'partner') {
+          partnerGhostToggles = []; relayRole = 'record'; relayPartnerName = '';
+        }
         route = idx;
         ready();
         previewTrackChime();
@@ -2347,6 +2502,9 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
       b.setAttribute('aria-pressed', String(tr.id === route));
       b.innerHTML = `<span class="juke-dot" style="background:${tr.swatch}"></span><span class="juke-info"><b>${language === 'zh' ? tr.zhShort : tr.enShort}</b><small>${language === 'zh' ? tr.zhName.split(' · ')[1] : tr.enName} · ${tr.bpm} BPM</small></span>`;
       b.onclick = () => {
+        if (tr.id !== route && mode === 'relay' && relayRole === 'partner') {
+          partnerGhostToggles = []; relayRole = 'record'; relayPartnerName = '';
+        }
         route = tr.id;
         ready();
         previewTrackChime();
@@ -2367,9 +2525,12 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
   function showRoute() {
     const t = text(), hint = document.querySelector('[data-t="controls"]');
-    const active = mode === 'duo' && onCourse();
+    const active = isDuoCourse() && onCourse();
+    const pName = relayPartnerName || giftData.from || (language === 'zh' ? '你的搭子' : 'Partner');
     id('route-strip').hidden = !active;
-    hint.textContent = compact.matches ? (mode === 'duo' ? t.touchHint : t.soloTouch) : t.controls;
+    hint.textContent = mode === 'relay'
+      ? (relayRole === 'partner' ? t.relayPartnerCtrl(pName) : t.relayRecordCtrl)
+      : (compact.matches ? (mode === 'duo' ? t.touchHint : t.soloTouch) : t.controls);
     paintControls();
     if (!active) return;
     const gate = course[nextGate];
@@ -2415,8 +2576,9 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   }
 
   function updatePhase() {
+    const isRelayRec = mode === 'relay' && relayRole === 'record';
     id('launch').hidden = phase !== 'ready';
-    id('finish').hidden = phase !== 'ended' || (giftActive && !id('gift-reveal').hidden);
+    id('finish').hidden = phase !== 'ended' || (giftActive && !isRelayRec && !id('gift-reveal').hidden);
     id('game').dataset.phase = phase;
     id('pause').hidden = !onCourse();
     id('break').hidden = phase !== 'paused';
@@ -2425,22 +2587,31 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
     id('best-pill').hidden = phase !== 'ready';
     id('top-progress').hidden = !onCourse();
     id('duo').disabled = id('solo').disabled = onCourse() || phase === 'paused';
+    if (id('relay')) id('relay').disabled = onCourse() || phase === 'paused';
     id('pad-a').disabled = id('pad-b').disabled = phase === 'paused' || phase === 'ended';
     if (id('gift-button')) {
       id('gift-button').hidden = onCourse();
       id('gift-button').classList.toggle('armed', giftActive);
     }
     if (id('title-gift-btn')) id('title-gift-btn').hidden = giftActive;
-    if (id('open-envelope-again')) id('open-envelope-again').hidden = !giftActive;
+    if (id('open-envelope-again')) id('open-envelope-again').hidden = !giftActive || isRelayRec;
+    if (id('relay-handoff')) id('relay-handoff').hidden = !(phase === 'ended' && isRelayRec);
   }
 
   function showResult() {
-    const t = text(), duo = mode === 'duo', acc = calcAccuracy(), gr = calcGrade();
+    const t = text(), duo = isDuoCourse(), acc = calcAccuracy(), gr = calcGrade();
+    const isRelayRec = mode === 'relay' && relayRole === 'record';
+    const isRelayPart = mode === 'relay' && relayRole === 'partner';
+    const pName = relayPartnerName || giftData.from || (language === 'zh' ? '你的搭子' : 'Partner');
     const badge = id('grade-badge');
     badge.textContent = gr;
     badge.className = 'grade-orb ' + (gr === 'S+' ? 'sp' : gr.toLowerCase());
     id('result-route').textContent = `${language === 'zh' ? track().zhName : track().enName} · ${track().bpm} BPM`;
-    id('result-title').textContent = gr === 'S+' ? t.perfectTitle : `${t.finished} · ${t.gradeSub[gr]}`;
+    id('result-title').textContent = isRelayRec
+      ? (language === 'zh' ? '青翼录制完成 · 等待 TA 接力' : 'Jade Recorded · Ready to Relay')
+      : (isRelayPart && gr === 'S+'
+        ? (language === 'zh' ? `与 ${pName} 跨屏同频 · S+` : `Synced with ${pName} · S+`)
+        : (gr === 'S+' ? t.perfectTitle : `${t.finished} · ${t.gradeSub[gr]}`));
     id('final-score').textContent = score;
     id('rating').textContent = duo ? `${t.sync(Math.round(pairs * 100 / course.length))} · ${t.accText(acc)}` : t.accText(acc);
     id('stat-pf').textContent = perfects;
@@ -2462,6 +2633,20 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
         return span;
       });
       id('recap').replaceChildren(...groups);
+      if (id('relay-handoff')) {
+        id('relay-handoff').hidden = !isRelayRec;
+        if (isRelayRec) {
+          const jadePassed = passed(0);
+          if (id('relay-handoff-title')) {
+            id('relay-handoff-title').textContent = language === 'zh'
+              ? (giftActive ? `✈️ 青翼已录好（过门 ${jadePassed}/11）+ 惊喜信封已封装！发给 TA 跨屏合体解锁吧` : `✈️ 青翼轨迹已录好（过门 ${jadePassed}/11）！把合体链接发给 TA 控橙翼吧`)
+              : (giftActive ? `✈️ Jade recorded (${jadePassed}/11) + Surprise sealed! Send to unite!` : `✈️ Jade recorded (${jadePassed}/11)! Send the link for your partner to fly Coral!`);
+          }
+          if (id('relay-share-status')) id('relay-share-status').textContent = '';
+        }
+      }
+    } else if (id('relay-handoff')) {
+      id('relay-handoff').hidden = true;
     }
     id('result-summary').textContent = summary;
   }
@@ -2942,14 +3127,16 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
     // 下一道门柔光引导虚线
     const target = course[nextGate];
-    if (mode === 'duo' && target) {
+    if (isDuoCourse() && target) {
       const gx = gateX(target, visualAt);
       for (const [i, p] of planes.entries()) {
         const ty = targetY(target, i, Math.max(0, visualAt));
         if (gx - (playerX() + p.dx) > 26) {
+          const isGhostGuide = (mode === 'relay' && relayRole === 'record' && i === 1)
+            || (mode === 'relay' && relayRole === 'partner' && i === 0);
           ctx.save();
           ctx.strokeStyle = th.planes[i].trail;
-          ctx.globalAlpha = 0.45;
+          ctx.globalAlpha = isGhostGuide ? 0.2 : 0.45;
           ctx.lineWidth = 1.6;
           ctx.setLineDash([6, 7]);
           ctx.beginPath(); ctx.moveTo(playerX() + p.dx + 12, p.y); ctx.lineTo(gx, ty); ctx.stroke();
@@ -2991,13 +3178,40 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
     // 丝带拖尾 + 立体折纸飞机（机头精准咬合判定线 playerX，彻底消除音画提前感！）
     const fever = phase === 'flying' && layer === 3;
+    const isRelayRec = mode === 'relay' && relayRole === 'record';
+    const isRelayPart = mode === 'relay' && relayRole === 'partner';
     drawRibbonTrail(ctx, trails[0], th.planes[0].trail, fever);
+    ctx.save();
+    if (isRelayRec) ctx.globalAlpha = 0.34;
     drawRibbonTrail(ctx, trails[1], th.planes[1].trail, fever);
+    ctx.restore();
     const beatScale = 1.06 + pulse * 0.055;
     for (const [i, p] of planes.entries()) {
       const x = playerX() + p.dx - 16;
+      const dimPreview = isRelayRec && i === 1;
+      ctx.save();
+      if (dimPreview) ctx.globalAlpha = 0.38;
       drawOrigamiPlane(ctx, x, p.y, clamp(p.v / 640, -0.42, 0.42), th.planes[i], beatScale, fever);
-      if (mode === 'duo') drawBadge(playerX() - 56, p.y, i, 10.5);
+      if (isDuoCourse()) drawBadge(playerX() - 56, p.y, i, 10.5);
+      ctx.restore();
+      // 异地接力：录制阶段标注“待TA接力”，伴飞阶段在青翼上方展示 TA 的署名标签！
+      if (dimPreview || (isRelayPart && i === 0)) {
+        const tag = dimPreview
+          ? (language === 'zh' ? '待TA接力' : 'Partner')
+          : `${relayPartnerName || giftData.from || (language === 'zh' ? 'TA的青翼' : 'Partner')}`;
+        ctx.save();
+        ctx.font = '700 10.5px "PingFang SC","Microsoft YaHei",sans-serif';
+        const tw = ctx.measureText(tag).width + 14;
+        const tx = x - tw / 2, ty = p.y - 34;
+        ctx.fillStyle = dimPreview ? 'rgba(12,18,36,0.58)' : 'rgba(16,42,46,0.78)';
+        rrect(ctx, tx, ty, tw, 18, 9); ctx.fill();
+        ctx.strokeStyle = dimPreview ? 'rgba(255,156,126,0.55)' : 'rgba(62,240,192,0.75)';
+        ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = dimPreview ? 'rgba(255,214,198,0.9)' : '#b4fff0';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tag, x, ty + 9.5);
+        ctx.restore();
+      }
     }
 
     // 惊喜模式：夜空上方绽放的专属浪漫情话（优雅渐入渐出 + 星芒光晕）
@@ -3047,7 +3261,7 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
   // === 7. 唱片海报风 1080×1350 音游战绩卡 ===
   function showTicket(copyMsg = '') {
-    const t = text(), duo = mode === 'duo', acc = calcAccuracy(), gr = calcGrade();
+    const t = text(), duo = isDuoCourse(), acc = calcAccuracy(), gr = calcGrade();
     const tr = track(), th = tr.theme;
     const trName = language === 'zh' ? tr.zhName : tr.enName;
     const sheet = document.createElement('canvas');
@@ -3281,6 +3495,7 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
 
   function ready() {
     phase = 'ready'; elapsed = score = combo = 0;
+    if (id('gift-reveal')) id('gift-reveal').hidden = true;
     perfects = greats = misses = totalChecks = 0;
     trackDuration = Number((12 * barSec()).toFixed(3));
     seedReadyTrails();
@@ -3359,9 +3574,25 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   }
 
   function sealGiftAndDisguise(d) {
-    giftData = d;
-    giftActive = true;
-    route = d.route;
+    const hasGift = d.hasGift !== undefined ? Boolean(d.hasGift) : true;
+    giftData = {
+      route: d.route ?? route,
+      to: d.to || '亲爱的你',
+      from: d.from || '永远偏爱你的我',
+      lines: Array.isArray(d.lines) ? [...d.lines] : ['', '', ''],
+      letter: d.letter || ''
+    };
+    giftActive = hasGift;
+    route = giftData.route;
+    if (d.hasGhost || (Array.isArray(d.ghost) && d.ghost.length)) {
+      partnerGhostToggles = [...(d.ghost || [])];
+      mode = 'relay';
+      relayRole = 'partner';
+      relayPartnerName = d.from || (language === 'zh' ? '你的搭子' : 'Partner');
+    } else {
+      partnerGhostToggles = [];
+      if (mode === 'relay') relayRole = 'record';
+    }
     closeSheet();
     ready();
   }
@@ -3438,6 +3669,66 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   }
   if (id('btn-seal-gift')) {
     id('btn-seal-gift').addEventListener('click', () => sealGiftAndDisguise(readGiftForm()));
+  }
+  if (id('btn-relay-gift')) {
+    id('btn-relay-gift').addEventListener('click', () => {
+      const d = readGiftForm();
+      giftData = d;
+      giftActive = true;
+      route = d.route;
+      partnerGhostToggles = [];
+      mode = 'relay';
+      relayRole = 'record';
+      closeSheet();
+      updateMode();
+      startFlight(true, 4);
+    });
+  }
+  if (id('btn-relay-exit')) {
+    id('btn-relay-exit').addEventListener('click', () => {
+      partnerGhostToggles = [];
+      relayRole = 'record';
+      relayPartnerName = '';
+      giftActive = false;
+      mode = 'duo';
+      ready();
+    });
+  }
+  if (id('btn-relay-share')) {
+    id('btn-relay-share').addEventListener('click', async () => {
+      const trName = language === 'zh' ? track().zhShort : track().enShort;
+      const payloadData = giftActive
+        ? { ...giftData, route }
+        : { route, from: (giftData.from || '').trim() || (language === 'zh' ? '你的搭子' : 'Partner') };
+      const tok = encodeGiftCode(payloadData, recordedToggles, giftActive);
+      const isWebHttp = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+      const shareStr = isWebHttp
+        ? (giftActive
+          ? `我用青翼为你飞完了《${trName}》，还在星空里藏了一份惊喜！戴上耳机点开，用橙翼和我跨屏合体解锁吧：\n${location.origin}${location.pathname}#gift=${tok}`
+          : `我先飞完了《${trName}》的青翼！点开链接由你控橙翼，和我跨屏双机合体冲击 S+ 吧：\n${location.origin}${location.pathname}#gift=${tok}`)
+        : `我先飞完了《${trName}》的青翼！打开小红书/抖音「纸飞机惊喜信封」，点右上角信封粘贴密语就能控橙翼和我跨屏合体：\n【纸翼信封#${tok}】`;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareStr);
+          id('relay-share-status').textContent = isWebHttp
+            ? (language === 'zh' ? '✅ 异地合体链接已复制！直接发微信给 TA 点开就能控橙翼和你合体！' : '✅ Relay link copied! Send it to your partner to fly Coral!')
+            : (language === 'zh' ? '✅ 异地合体密语已复制！发给 TA 粘贴进信封即可合体！' : '✅ Relay code copied!');
+          return;
+        }
+      } catch {}
+      id('relay-share-status').textContent = isWebHttp
+        ? `${location.origin}${location.pathname}#gift=${tok}`
+        : `【纸翼信封#${tok}】`;
+    });
+  }
+  if (id('btn-relay-try')) {
+    id('btn-relay-try').addEventListener('click', () => {
+      partnerGhostToggles = [...recordedToggles];
+      relayRole = 'partner';
+      relayPartnerName = (giftData.from || '').trim() || (language === 'zh' ? '你刚刚的青翼' : 'Your Jade');
+      updateMode();
+      startFlight(true, 4);
+    });
   }
   if (id('btn-clear-gift')) {
     id('btn-clear-gift').addEventListener('click', () => {
@@ -3527,7 +3818,14 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   });
   id('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; updateLanguage(); });
   id('board-button').addEventListener('click', () => { pauseFlight(); renderBoard(); openSheet('board'); });
-  for (const k of ['duo', 'solo']) id(k).addEventListener('click', () => { if (!onCourse() && phase !== 'paused') { mode = k; ready(); } });
+  for (const k of ['duo', 'relay', 'solo']) {
+    if (id(k)) id(k).addEventListener('click', () => {
+      if (onCourse() || phase === 'paused') return;
+      mode = k;
+      if (k === 'relay' && !partnerGhostToggles.length) relayRole = 'record';
+      ready();
+    });
+  }
   for (const k of ['start', 'replay', 'again']) id(k).addEventListener('click', () => startFlight(true, 4));
   id('pause').addEventListener('click', pauseFlight);
   id('resume').addEventListener('click', () => {
@@ -3548,7 +3846,14 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   });
   id('leave').addEventListener('click', ready);
   id('back-home').addEventListener('click', ready);
-  id('reroute').addEventListener('click', () => { route = (route + 1) % TRACKS.length; startFlight(true, 4); });
+  id('reroute').addEventListener('click', () => {
+    if (mode === 'relay' && relayRole === 'partner') {
+      partnerGhostToggles = []; relayRole = 'record'; relayPartnerName = '';
+    }
+    route = (route + 1) % TRACKS.length;
+    updateMode();
+    startFlight(true, 4);
+  });
   id('souvenir').addEventListener('click', () => showTicket());
   id('challenge').addEventListener('click', () => {
     const trName = language === 'zh' ? track().zhName : track().enName;
@@ -3568,7 +3873,11 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   canvas.addEventListener('pointerdown', e => {
     if (!onCourse()) return;
     const rect = canvas.getBoundingClientRect();
-    const pilot = mode === 'solo' ? 0 : (e.clientX - rect.left < rect.width / 2 ? 0 : 1);
+    const pilot = mode === 'solo'
+      ? 0
+      : mode === 'relay'
+        ? (relayRole === 'record' ? 0 : 1)
+        : (e.clientX - rect.left < rect.width / 2 ? 0 : 1);
     heldPointers.set(e.pointerId, pilot); paintControls();
   });
   addEventListener('pointerup', e => { heldPointers.delete(e.pointerId); paintControls(); });
@@ -3679,7 +3988,52 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
     window.__giftTest = {
       GIFT_PRESETS, encodeGiftCode, decodeGiftCode,
       sealGiftAndDisguise, openGiftEditor, showGiftEnvelope,
-      getState: () => ({ giftActive, giftData, skyWishesShown })
+      getState: () => ({ giftActive, giftData, skyWishesShown, mode, relayRole, recordedToggles: [...recordedToggles], partnerGhostToggles: [...partnerGhostToggles], relayPartnerName }),
+      simulateRelayRecord(r, withGiftData = null, intervalMs = 60) {
+        route = r; mode = 'relay'; relayRole = 'record'; partnerGhostToggles = [];
+        if (withGiftData) { giftData = { ...withGiftData, route: r }; giftActive = true; }
+        else { giftActive = false; }
+        startFlight(false, 0);
+        const step = 120;
+        const maxSteps = Math.ceil(trackDuration * step) + 10;
+        for (let k = 0; k <= maxSteps && phase === 'flying'; k++) {
+          const g = course.find(x => !x.done);
+          if (k % Math.max(1, Math.round(intervalMs * step / 1000)) === 0 && g) {
+            heldKeys.clear();
+            if (planes[0].y > targetY(g, 0, elapsed)) heldKeys.add('Space');
+          }
+          physics(1 / step);
+        }
+        const token = encodeGiftCode(giftActive ? { ...giftData, route: r } : { route: r, from: '测试青翼' }, recordedToggles, giftActive);
+        return {
+          token, toggles: [...recordedToggles],
+          jadePassed: course.filter(x => x.hits[0]).length,
+          relayHandoffVisible: !id('relay-handoff').hidden,
+          giftRevealVisible: !id('gift-reveal').hidden
+        };
+      },
+      simulateRelayPartner(token, intervalMs = 60) {
+        const parsed = decodeGiftCode(token);
+        if (!parsed) throw new Error('Invalid relay token');
+        sealGiftAndDisguise(parsed);
+        startFlight(false, 0);
+        const step = 120;
+        const maxSteps = Math.ceil(trackDuration * step) + 10;
+        for (let k = 0; k <= maxSteps && phase === 'flying'; k++) {
+          const g = course.find(x => !x.done);
+          if (k % Math.max(1, Math.round(intervalMs * step / 1000)) === 0 && g) {
+            heldKeys.clear();
+            if (planes[1].y > targetY(g, 1, elapsed)) heldKeys.add('Space');
+          }
+          physics(1 / step);
+        }
+        return {
+          route, mode, relayRole, score, knots, pairs, misses, acc: calcAccuracy(), grade: calcGrade(),
+          skyWishesShown, giftActive,
+          giftRevealVisible: !id('gift-reveal').hidden,
+          relayHandoffVisible: !id('relay-handoff').hidden
+        };
+      }
     };
   }
 
@@ -3687,8 +4041,14 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   const giftFromHash = rawHash.includes('gift=') ? decodeGiftCode(rawHash) : null;
   if (giftFromHash) {
     giftData = giftFromHash;
-    giftActive = true;
+    giftActive = Boolean(giftFromHash.hasGift);
     route = giftFromHash.route;
+    if (giftFromHash.hasGhost || (Array.isArray(giftFromHash.ghost) && giftFromHash.ghost.length)) {
+      partnerGhostToggles = [...(giftFromHash.ghost || [])];
+      mode = 'relay';
+      relayRole = 'partner';
+      relayPartnerName = giftFromHash.from || (language === 'zh' ? '你的搭子' : 'Partner');
+    }
   } else {
     const hashMatch = rawHash.match(/t=(\d+)/);
     if (hashMatch) {
@@ -3704,6 +4064,13 @@ const TRACKS = RAW_TRACKS_30.map(compileTrack);
   resize();
   if (rawHash.includes('open-jukebox=1')) { renderJukebox(); openSheet('jukebox-modal'); }
   if (rawHash.includes('open-editor=1')) openGiftEditor('write');
+  if (rawHash.includes('demo-relay=1')) { mode = 'relay'; relayRole = 'record'; updateMode(); }
+  if (rawHash.includes('demo-relay-partner=1')) {
+    giftData = { ...GIFT_PRESETS.lover, lines: [...GIFT_PRESETS.lover.lines] };
+    giftActive = true; route = 10; mode = 'relay'; relayRole = 'partner';
+    relayPartnerName = '小乖乖'; partnerGhostToggles = [20, 80, 140, 210];
+    updateMode();
+  }
   if (rawHash.includes('demo-envelope=1')) {
     giftData = { ...GIFT_PRESETS.parents, lines: [...GIFT_PRESETS.parents.lines] };
     giftActive = true; route = 0; score = 3590; pairs = 11; knots = 5; perfects = 22; totalChecks = 22; phase = 'ended';
